@@ -1,187 +1,162 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Slider } from "@/components/ui/slider";
-import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
-import { Mic, Edit3, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Star } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+import { useNavigate } from 'react-router-dom';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from 'recharts';
 
-const NewEntry = () => {
-  const [selectedMood, setSelectedMood] = useState<number>(0);
-  const [moodValue, setMoodValue] = useState([0]);
-  const [entryText, setEntryText] = useState("");
-  const [entryMode, setEntryMode] = useState<"select" | "text">("select");
-  const { toast } = useToast();
+const MoodChart = () => {
   const navigate = useNavigate();
 
-  const moods = [
-    { emoji: "😢", label: "Sad" },
-    { emoji: "😰", label: "Worried" }, 
-    { emoji: "😐", label: "Neutral" },
-    { emoji: "😊", label: "Happy" },
-    { emoji: "😄", label: "Very Happy" }
+  const chartData = [
+    { date: 'Aug 30', mood1: 1.0, mood2: 1.5 },
+    { date: 'Sep 5', mood1: 1.1, mood2: 1.4 },
+    { date: 'Sep 10', mood1: 1.3, mood2: 1.5 },
+    { date: 'Sep 15', mood1: 1.1, mood2: 1.8 },
+    { date: 'Sep 20', mood1: 1.3, mood2: 1.2 },
+    { date: 'Sep 25', mood1: 1.2, mood2: 1.6 },
+    { date: 'Sep 30', mood1: 1.3, mood2: 1.1 },
+    { date: 'Oct 5', mood1: 0.5, mood2: 0.8 },
+    { date: 'Oct 31', mood1: 1.4, mood2: 1.7 },
   ];
 
-  const handleMoodSelect = (index: number) => {
-    setSelectedMood(index);
-    setMoodValue([index * 2.5]); // Scale 0-4 to 0-10
-  };
-
-  const handleAddToJournal = () => {
-    if (entryMode === "text" && !entryText.trim()) {
-      toast({
-        title: "Please write something",
-        description: "Your journal entry cannot be empty.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    toast({
-      title: "Entry added!",
-      description: "Your journal entry has been saved.",
-    });
-    navigate("/");
-  };
-
-  const handleCancel = () => {
-    navigate("/");
-  };
-
-  const handleVoiceNote = () => {
-    toast({
-      title: "Voice Note",
-      description: "Voice recording feature coming soon!",
-    });
+  const chartConfig = {
+    mood1: {
+      label: 'Primary Mood',
+      color: '#3b82f6',
+    },
+    mood2: {
+      label: 'Secondary Mood',
+      color: '#f97316',
+    },
   };
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-background p-4">
-        <div className="flex items-center gap-3 mb-4">
-          <Button 
-            variant="ghost" 
+      {/* Header with purple gradient */}
+      <div className="bg-gradient-to-br from-purple-500 to-pink-500 text-white p-6 rounded-b-3xl">
+        <div className="flex items-center justify-between mb-6">
+          <Button
+            variant="ghost"
             size="icon"
-            onClick={() => navigate("/")}
-            className="h-8 w-8"
+            className="text-white hover:bg-white/20"
+            onClick={() => navigate(-1)}
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-6 w-6" />
           </Button>
-          <h1 className="text-xl font-medium text-muted-foreground">Journal</h1>
+          <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+            <div className="w-10 h-10 bg-gradient-to-br from-orange-300 to-orange-400 rounded-full flex items-center justify-center text-white font-medium relative">
+              😊
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Mood Chart Visualization</h1>
+          <p className="text-white/90 text-lg">Patterns & Trends</p>
         </div>
       </div>
 
-      {/* Greeting Card */}
-      <div className="px-4 mb-6">
-        <div className="bg-gradient-to-br from-journal-primary to-journal-secondary rounded-2xl p-6 text-foreground relative overflow-hidden">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-2xl font-bold mb-2 text-white">Good Morning</h2>
-              <p className="text-white/90 text-lg">How are you feeling today?</p>
-            </div>
-            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-300 to-orange-400 rounded-full flex items-center justify-center text-white font-medium">
-                😊
+      <div className="p-6 space-y-6">
+        {/* Pattern Alert */}
+        <Card className="border-orange-200 bg-orange-50">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                <Star className="h-4 w-4 text-orange-500" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-orange-800 mb-1">
+                  💡 Pattern Alert
+                </h3>
+                <p className="text-sm text-orange-700">
+                  You often feel anxious on Monday mornings. Consider a calming
+                  routine.
+                </p>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
+          </CardContent>
+        </Card>
 
-      {entryMode === "select" && (
-        <>
-          {/* Mood Selection */}
-          <div className="px-4 mb-6">
-            <div className="flex justify-center gap-4 mb-4">
-              {moods.map((mood, index) => (
-                <button
-                  key={index}
-                  onClick={() => handleMoodSelect(index)}
-                  className={`w-12 h-12 rounded-full text-2xl transition-all duration-200 ${
-                    selectedMood === index 
-                      ? "bg-journal-accent/20 ring-2 ring-journal-accent scale-110" 
-                      : "hover:bg-muted/50"
-                  }`}
+        {/* Weekly Mood Trend Chart */}
+        <Card>
+          <CardContent className="p-6">
+            <h3 className="font-semibold text-foreground mb-6">
+              Weekly Mood Trend
+            </h3>
+
+            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={chartData}
+                  margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
                 >
-                  {mood.emoji}
-                </button>
-              ))}
-            </div>
+                  <XAxis
+                    dataKey="date"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                  />
+                  <YAxis
+                    domain={[0.5, 3.0]}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    ticks={[0.5, 1.0, 1.5, 2.0, 2.5, 3.0]}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line
+                    type="monotone"
+                    dataKey="mood1"
+                    stroke={chartConfig.mood1.color}
+                    strokeWidth={3}
+                    dot={{
+                      fill: chartConfig.mood1.color,
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{
+                      r: 6,
+                      stroke: chartConfig.mood1.color,
+                      strokeWidth: 2,
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="mood2"
+                    stroke={chartConfig.mood2.color}
+                    strokeWidth={3}
+                    dot={{
+                      fill: chartConfig.mood2.color,
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{
+                      r: 6,
+                      stroke: chartConfig.mood2.color,
+                      strokeWidth: 2,
+                    }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartContainer>
 
-            {/* Mood Slider */}
-            <div className="mb-2">
-              <Slider
-                value={moodValue}
-                onValueChange={setMoodValue}
-                max={10}
-                step={0.5}
-                className="w-full"
-              />
-            </div>
-            <p className="text-center text-muted-foreground text-sm">
-              Current mood: {moodValue[0]}/10
-            </p>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="px-4 mb-8">
-            <div className="grid grid-cols-2 gap-4">
-              <Button
-                variant="outline"
-                className="h-20 flex-col gap-2 border-2"
-                onClick={handleVoiceNote}
-              >
-                <Mic className="h-6 w-6" />
-                <span>Voice Note</span>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-20 flex-col gap-2 border-2"
-                onClick={() => setEntryMode("text")}
-              >
-                <Edit3 className="h-6 w-6" />
-                <span>Text Entry</span>
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {entryMode === "text" && (
-        <div className="px-4">
-          {/* Text Entry Section */}
-          <div className="mb-6">
-            <h3 className="text-xl font-semibold mb-2 text-center">Text Entry</h3>
-            <p className="text-muted-foreground text-center mb-4">What's on your mind?</p>
-            
-            <Textarea
-              placeholder="Placeholder"
-              value={entryText}
-              onChange={(e) => setEntryText(e.target.value)}
-              className="min-h-[120px] resize-none"
-            />
-          </div>
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            <Button 
-              className="bg-journal-accent hover:bg-journal-accent/90 text-white"
-              onClick={handleAddToJournal}
+            <Button
+              onClick={() => navigate('/journal')}
+              className="w-full mt-6 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white"
             >
-              Add to Journal
+              View Text Entries
             </Button>
-            <Button 
-              variant="outline"
-              onClick={handleCancel}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
 
-export default NewEntry;
+export default MoodChart;

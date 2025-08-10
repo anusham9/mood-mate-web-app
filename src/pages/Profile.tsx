@@ -1,26 +1,43 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { BottomNavigation } from "@/components/BottomNavigation";
-import { Bell, User, Settings, Shield, Moon, Mic, MicOff } from "lucide-react";
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { BottomNavigation } from '@/components/BottomNavigation';
+import { Bell, User, Settings, Shield, Moon, Mic, MicOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from '@/hooks/use-toast';
 
 const Profile = () => {
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState('profile');
   const [voiceNotesEnabled, setVoiceNotesEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+  const navigate = useNavigate();
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
+    if (tab === 'journal') {
+      navigate('/journal');
+    } else if (tab === 'profile') {
+      navigate('/profile');
+    } else if (tab === 'trends') {
+      navigate('/trends');
+    } else if (tab === 'home') {
+      navigate('/');
+    } else {
+      toast({
+        title: `${tab.charAt(0).toUpperCase() + tab.slice(1)} section`,
+        description: 'This feature is coming soon!',
+      });
+    }
   };
 
   const profileStats = [
-    { label: "Journal Entries", value: "42" },
-    { label: "Current Streak", value: "7 days" },
-    { label: "Total Moods", value: "156" },
-    { label: "Average Rating", value: "7.2/10" },
+    { label: 'Journal Entries', value: '42' },
+    { label: 'Current Streak', value: '7 days' },
+    { label: 'Total Moods', value: '156' },
+    { label: 'Average Rating', value: '7.2/10' },
   ];
 
   return (
@@ -29,7 +46,9 @@ const Profile = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-white mb-2">Profile</h1>
-          <p className="text-purple-100 text-lg">Manage your account and preferences</p>
+          <p className="text-purple-100 text-lg">
+            Manage your account and preferences
+          </p>
         </div>
 
         {/* Profile Card */}
@@ -46,10 +65,16 @@ const Profile = () => {
             <CardTitle className="text-2xl text-gray-800">Jane Doe</CardTitle>
             <p className="text-gray-600">jane.doe@example.com</p>
             <div className="flex justify-center gap-2 mt-3">
-              <Badge variant="secondary" className="bg-purple-100 text-purple-700">
+              <Badge
+                variant="secondary"
+                className="bg-purple-100 text-purple-700"
+              >
                 Premium Member
               </Badge>
-              <Badge variant="outline" className="border-green-300 text-green-700">
+              <Badge
+                variant="outline"
+                className="border-green-300 text-green-700"
+              >
                 7-day streak
               </Badge>
             </div>
@@ -59,9 +84,14 @@ const Profile = () => {
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-4 mb-6">
           {profileStats.map((stat, index) => (
-            <Card key={index} className="bg-white/90 backdrop-blur-sm border-0 shadow-lg">
+            <Card
+              key={index}
+              className="bg-white/90 backdrop-blur-sm border-0 shadow-lg"
+            >
               <CardContent className="text-center p-4">
-                <div className="text-2xl font-bold text-purple-600 mb-1">{stat.value}</div>
+                <div className="text-2xl font-bold text-purple-600 mb-1">
+                  {stat.value}
+                </div>
                 <div className="text-sm text-gray-600">{stat.label}</div>
               </CardContent>
             </Card>
@@ -88,7 +118,9 @@ const Profile = () => {
                 <div>
                   <div className="font-medium text-gray-800">Voice Notes</div>
                   <div className="text-sm text-gray-600">
-                    {voiceNotesEnabled ? "Voice recording enabled" : "Voice recording disabled"}
+                    {voiceNotesEnabled
+                      ? 'Voice recording enabled'
+                      : 'Voice recording disabled'}
                   </div>
                 </div>
               </div>
@@ -104,7 +136,9 @@ const Profile = () => {
                 <Bell className="h-5 w-5 text-purple-600" />
                 <div>
                   <div className="font-medium text-gray-800">Notifications</div>
-                  <div className="text-sm text-gray-600">Daily reminders and updates</div>
+                  <div className="text-sm text-gray-600">
+                    Daily reminders and updates
+                  </div>
                 </div>
               </div>
               <Switch
@@ -119,7 +153,9 @@ const Profile = () => {
                 <Moon className="h-5 w-5 text-purple-600" />
                 <div>
                   <div className="font-medium text-gray-800">Dark Mode</div>
-                  <div className="text-sm text-gray-600">Switch to dark theme</div>
+                  <div className="text-sm text-gray-600">
+                    Switch to dark theme
+                  </div>
                 </div>
               </div>
               <Switch
@@ -143,8 +179,12 @@ const Profile = () => {
               <div className="flex items-center gap-3">
                 <User className="h-5 w-5 text-purple-600" />
                 <div>
-                  <div className="font-medium text-gray-800">Personal Information</div>
-                  <div className="text-sm text-gray-600">Update your profile details</div>
+                  <div className="font-medium text-gray-800">
+                    Personal Information
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    Update your profile details
+                  </div>
                 </div>
               </div>
               <div className="text-purple-600 text-sm font-medium">Edit</div>
@@ -154,8 +194,12 @@ const Profile = () => {
               <div className="flex items-center gap-3">
                 <Shield className="h-5 w-5 text-purple-600" />
                 <div>
-                  <div className="font-medium text-gray-800">Privacy & Security</div>
-                  <div className="text-sm text-gray-600">Manage your data and security</div>
+                  <div className="font-medium text-gray-800">
+                    Privacy & Security
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    Manage your data and security
+                  </div>
                 </div>
               </div>
               <div className="text-purple-600 text-sm font-medium">Manage</div>
