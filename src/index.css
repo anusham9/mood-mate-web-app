@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    --background: 249 100% 98%;
+    --foreground: 229 24% 23%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 229 24% 23%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 229 24% 23%;
+
+    --primary: 262 52% 47%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 249 100% 96%;
+    --secondary-foreground: 229 24% 23%;
+
+    --muted: 249 100% 96%;
+    --muted-foreground: 229 10% 52%;
+
+    --accent: 262 52% 47%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 249 48% 92%;
+    --input: 249 48% 92%;
+    --ring: 262 52% 47%;
+
+    --journal-card: 0 0% 100%;
+    --journal-card-shadow: 262 20% 85%;
+    --journal-search: 249 100% 98%;
+    --journal-accent: 262 52% 47%;
+    --journal-muted: 229 10% 52%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 229 24% 10%;
+    --foreground: 249 100% 98%;
+
+    --card: 229 24% 12%;
+    --card-foreground: 249 100% 98%;
+
+    --popover: 229 24% 12%;
+    --popover-foreground: 249 100% 98%;
+
+    --primary: 262 52% 60%;
+    --primary-foreground: 229 24% 10%;
+
+    --secondary: 229 24% 15%;
+    --secondary-foreground: 249 100% 98%;
+
+    --muted: 229 24% 15%;
+    --muted-foreground: 229 10% 70%;
+
+    --accent: 262 52% 60%;
+    --accent-foreground: 229 24% 10%;
+
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 229 24% 18%;
+    --input: 229 24% 18%;
+    --ring: 262 52% 60%;
+
+    --journal-card: 229 24% 12%;
+    --journal-card-shadow: 262 20% 20%;
+    --journal-search: 229 24% 15%;
+    --journal-accent: 262 52% 60%;
+    --journal-muted: 229 10% 70%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
