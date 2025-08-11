@@ -94,12 +94,10 @@ const NewEntry = () => {
         <div className="bg-gradient-to-br from-journal-primary to-journal-secondary rounded-2xl p-6 text-foreground relative overflow-hidden">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-2xl font-bold mb-2 text-white">
+              <h2 className="text-2xl font-bold mb-2 text-purple">
                 Good Morning
               </h2>
-              <p className="text-white/90 text-lg">
-                How are you feeling today?
-              </p>
+              <p className="text-gray-60 text-lg">How are you feeling today?</p>
             </div>
             <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
               <div className="w-10 h-10 bg-gradient-to-br from-orange-300 to-orange-400 rounded-full flex items-center justify-center text-white font-medium">
