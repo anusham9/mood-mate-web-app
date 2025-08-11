@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
-import Index from './pages/Index';
+import Journal from './pages/JournalPage';
 import NewEntry from './pages/NewEntry';
 import Trends from './pages/Trends';
 import MoodChart from './pages/MoodChart';
@@ -24,7 +24,7 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<DevLogin />} />
             <Route path="/" element={<Home />} />
-            <Route path="/journal" element={<Index />} />
+            <Route path="/journal" element={<Journal />} />
             <Route path="/new-entry" element={<NewEntry />} />
             <Route path="/trends" element={<Trends />} />
             <Route path="/mood-chart" element={<MoodChart />} />

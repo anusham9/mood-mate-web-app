@@ -1,10 +1,10 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from '@/components/ui/card';
 
 interface JournalEntry {
   id: string;
   title: string;
   content: string;
-  date: string;
+  date: string | Date;
 }
 
 interface JournalCardProps {
@@ -14,11 +14,11 @@ interface JournalCardProps {
 
 export const JournalCard = ({ entry, onClick }: JournalCardProps) => {
   return (
-    <Card 
+    <Card
       className="bg-journal-card hover:shadow-lg transition-all duration-200 cursor-pointer border border-border/50 hover:border-journal-accent/20"
       onClick={onClick}
       style={{
-        boxShadow: '0 4px 20px -4px hsl(var(--journal-card-shadow) / 0.1)'
+        boxShadow: '0 4px 20px -4px hsl(var(--journal-card-shadow) / 0.1)',
       }}
     >
       <CardContent className="p-6">
@@ -28,17 +28,17 @@ export const JournalCard = ({ entry, onClick }: JournalCardProps) => {
               {entry.title}
             </h3>
           </div>
-          
+
           <p className="text-journal-muted text-sm leading-relaxed line-clamp-3">
             {entry.content}
           </p>
-          
+
           <div className="pt-2">
             <span className="text-xs text-journal-muted font-medium">
               {new Date(entry.date).toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
-                year: 'numeric'
+                year: 'numeric',
               })}
             </span>
           </div>
