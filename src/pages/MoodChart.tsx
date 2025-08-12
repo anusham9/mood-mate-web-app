@@ -1,43 +1,88 @@
-import { ArrowLeft, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { useNavigate } from "react-router-dom";
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Star } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+import { useNavigate } from 'react-router-dom';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from 'recharts';
+import { createClient } from '@supabase/supabase-js';
+import { format } from 'date-fns';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
+
+type TrendPoint = { date: string; mood1: number; mood2: number };
 
 const MoodChart = () => {
   const navigate = useNavigate();
+  const [chartData, setChartData] = useState<TrendPoint[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const chartData = [
-    { date: "Aug 30", mood1: 1.0, mood2: 1.5 },
-    { date: "Sep 5", mood1: 1.1, mood2: 1.4 },
-    { date: "Sep 10", mood1: 1.3, mood2: 1.5 },
-    { date: "Sep 15", mood1: 1.1, mood2: 1.8 },
-    { date: "Sep 20", mood1: 1.3, mood2: 1.2 },
-    { date: "Sep 25", mood1: 1.2, mood2: 1.6 },
-    { date: "Sep 30", mood1: 1.3, mood2: 1.1 },
-    { date: "Oct 5", mood1: 0.5, mood2: 0.8 },
-    { date: "Oct 31", mood1: 1.4, mood2: 1.7 },
-  ];
+  // Choose your window + bucket granularity
+  const end = useMemo(() => new Date(), []);
+  const start = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30); // last 30 days
+    return d;
+  }, []);
+  const bucket = 'day'; // 'day' | 'week' | 'month'
+  const tz = 'America/Los_Angeles'; // or fetch from /settings
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setErrorMsg(null);
+
+      // Call RPC
+      const { data, error } = await supabase.rpc('mood_trend', {
+        start_ts: start.toISOString(),
+        end_ts: end.toISOString(),
+        bucket,
+        tz,
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+        setLoading(false);
+        return;
+      }
+
+      // Map to recharts shape
+      const rows: TrendPoint[] = (data ?? []).map((r: any) => ({
+        date: format(
+          new Date(r.bucket_start),
+          bucket === 'day' ? 'MMM d' : 'MMM d'
+        ),
+        mood1: Number(r.mood1 ?? 0),
+        mood2: Number(r.mood2 ?? 0),
+      }));
+
+      setChartData(rows);
+      setLoading(false);
+    };
+
+    fetchData();
+  }, [start, end, bucket, tz]);
 
   const chartConfig = {
-    mood1: {
-      label: "Primary Mood",
-      color: "#3b82f6",
-    },
-    mood2: {
-      label: "Secondary Mood", 
-      color: "#f97316",
-    },
+    mood1: { label: 'Primary Mood', color: '#3b82f6' },
+    mood2: { label: 'Secondary Mood', color: '#f97316' },
   };
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header with purple gradient */}
+      {/* Header */}
       <div className="bg-gradient-to-br from-purple-500 to-pink-500 text-white p-6 rounded-b-3xl">
         <div className="flex items-center justify-between mb-6">
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             size="icon"
             className="text-white hover:bg-white/20"
             onClick={() => navigate(-1)}
@@ -47,11 +92,11 @@ const MoodChart = () => {
           <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
             <div className="w-10 h-10 bg-gradient-to-br from-orange-300 to-orange-400 rounded-full flex items-center justify-center text-white font-medium relative">
               😊
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white" />
             </div>
           </div>
         </div>
-        
+
         <div>
           <h1 className="text-3xl font-bold mb-2">Mood Chart Visualization</h1>
           <p className="text-white/90 text-lg">Patterns & Trends</p>
@@ -67,9 +112,12 @@ const MoodChart = () => {
                 <Star className="h-4 w-4 text-orange-500" />
               </div>
               <div>
-                <h3 className="font-semibold text-orange-800 mb-1">💡 Pattern Alert</h3>
+                <h3 className="font-semibold text-orange-800 mb-1">
+                  💡 Pattern Alert
+                </h3>
                 <p className="text-sm text-orange-700">
-                  You often feel anxious on Monday mornings. Consider a calming routine.
+                  You often feel anxious on Monday mornings. Consider a calming
+                  routine.
                 </p>
               </div>
             </div>
@@ -79,40 +127,74 @@ const MoodChart = () => {
         {/* Weekly Mood Trend Chart */}
         <Card>
           <CardContent className="p-6">
-            <h3 className="font-semibold text-foreground mb-6">Weekly Mood Trend</h3>
-            
-            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-semibold text-foreground">
+                Mood Trend ({bucket})
+              </h3>
+              {loading && (
+                <span className="text-sm text-muted-foreground">Loading…</span>
+              )}
+              {errorMsg && (
+                <span className="text-sm text-red-500">{errorMsg}</span>
+              )}
+            </div>
+
+            <ChartContainer
+              config={chartConfig as any}
+              className="h-[300px] w-full"
+            >
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                  <XAxis 
-                    dataKey="date" 
+                <LineChart
+                  data={chartData}
+                  margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+                >
+                  <XAxis
+                    dataKey="date"
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 12, fill: '#6b7280' }}
                   />
-                  <YAxis 
-                    domain={[0.5, 3.0]}
+                  <YAxis
+                    domain={[1, 5]} // mood_score is 1..5
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 12, fill: '#6b7280' }}
-                    ticks={[0.5, 1.0, 1.5, 2.0, 2.5, 3.0]}
+                    ticks={[1, 2, 3, 4, 5]}
                   />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Line 
-                    type="monotone" 
-                    dataKey="mood1" 
+                  <Line
+                    type="monotone"
+                    dataKey="mood1"
+                    name="Primary Mood"
                     stroke={chartConfig.mood1.color}
                     strokeWidth={3}
-                    dot={{ fill: chartConfig.mood1.color, strokeWidth: 2, r: 4 }}
-                    activeDot={{ r: 6, stroke: chartConfig.mood1.color, strokeWidth: 2 }}
+                    dot={{
+                      fill: chartConfig.mood1.color,
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{
+                      r: 6,
+                      stroke: chartConfig.mood1.color,
+                      strokeWidth: 2,
+                    }}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="mood2" 
+                  <Line
+                    type="monotone"
+                    dataKey="mood2"
+                    name="Secondary/Adjusted"
                     stroke={chartConfig.mood2.color}
                     strokeWidth={3}
-                    dot={{ fill: chartConfig.mood2.color, strokeWidth: 2, r: 4 }}
-                    activeDot={{ r: 6, stroke: chartConfig.mood2.color, strokeWidth: 2 }}
+                    dot={{
+                      fill: chartConfig.mood2.color,
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{
+                      r: 6,
+                      stroke: chartConfig.mood2.color,
+                      strokeWidth: 2,
+                    }}
                   />
                 </LineChart>
               </ResponsiveContainer>
