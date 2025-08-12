@@ -9,14 +9,18 @@ export async function createEntry(payload: {
   text_note?: string | null;
   tags?: string[];
 }) {
-  const { data, error } = await supabase.functions.invoke("post-entry", {
-    body: payload,
-  });
-  const { data: sessionData } = await supabase.auth.getSession();
-console.log('session:', sessionData?.session?.access_token?.slice(0,20));
+  const { data: auth } = await supabase.auth.getUser();
+  const userId = auth.user?.id;
+  if (!userId) throw new Error('Not signed in');
+
+  const { data, error } = await supabase
+    .from('entry')
+    .insert([{ ...payload, user_id: userId }])
+    .select('id')
+    .single();
 
   if (error) throw error;
-  return data;
+  return data; // { id: '...' }
 }
 
 export type EntryRow = {

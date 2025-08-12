@@ -12,6 +12,8 @@ import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 import DevLogin from './features/auth/DevLogin';
 import { AuthProvider } from './features/auth/AuthProvider';
+import VoiceNotePage from './pages/VoiceNotePage';
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -29,6 +31,7 @@ const App = () => (
             <Route path="/trends" element={<Trends />} />
             <Route path="/mood-chart" element={<MoodChart />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/journal/:id/voice" element={<VoiceNotePage />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

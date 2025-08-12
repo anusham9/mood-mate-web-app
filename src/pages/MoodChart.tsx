@@ -245,7 +245,10 @@ const MoodChart = () => {
               </ResponsiveContainer>
             </ChartContainer>
 
-            <Button className="w-full mt-6 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white">
+            <Button
+              onClick={() => navigate('/journal')}
+              className="w-full mt-6 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white"
+            >
               View Text Entries
             </Button>
           </CardContent>

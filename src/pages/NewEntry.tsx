@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
@@ -6,12 +6,20 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Mic, Edit3, ArrowLeft } from 'lucide-react';
 import { createEntry } from '@/features/journal/api';
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
 
 const NewEntry = () => {
   const [selectedMood, setSelectedMood] = useState<number>(0);
-  const [moodValue, setMoodValue] = useState([0]);
+  const [moodValue, setMoodValue] = useState([5]); // default mid (1..10)
   const [entryText, setEntryText] = useState('');
   const [entryMode, setEntryMode] = useState<'select' | 'text'>('select');
+  const [storeAudio, setStoreAudio] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -23,10 +31,29 @@ const NewEntry = () => {
     { emoji: '😄', label: 'Very Happy' },
   ];
 
+  useEffect(() => {
+    (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+      if (!userId) return;
+      const { data: st } = await supabase
+        .from('settings')
+        .select('store_audio, voice_enabled')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (st) {
+        setStoreAudio(!!st.store_audio);
+        setVoiceEnabled(st.voice_enabled ?? true);
+      }
+    })();
+  }, []);
+
   const handleMoodSelect = (index: number) => {
     setSelectedMood(index);
-    setMoodValue([index * 2.5]); // Scale 0-4 to 0-10
+    // keep slider 1..10; snap by doing setMoodValue([ (index+1)*2 ]), etc.
   };
+
+  const moodScore1to10 = Math.min(10, Math.max(1, Math.round(moodValue[0])));
 
   const handleAddToJournal = async () => {
     if (entryMode === 'text' && !entryText.trim()) {
@@ -39,19 +66,18 @@ const NewEntry = () => {
     }
 
     try {
-      const moodScore1to5 = Math.round((moodValue[0] / 10) * 4) + 1;
-      await createEntry({
-        mood_score: moodScore1to5,
+      const { data, error } = await createEntry({
+        mood_score: moodScore1to10, // <-- save 1..10
         emoji: moods[selectedMood]?.emoji ?? null,
         text_note: entryText || null,
-        tags: [], // optional
+        tags: [],
       });
+      if (error) throw error;
 
       toast({
         title: 'Entry added!',
         description: 'Your journal entry has been saved.',
       });
-
       navigate('/');
     } catch (err: any) {
       toast({
@@ -61,15 +87,34 @@ const NewEntry = () => {
       });
     }
   };
-  const handleCancel = () => {
-    navigate('/');
-  };
 
-  const handleVoiceNote = () => {
-    toast({
-      title: 'Voice Note',
-      description: 'Voice recording feature coming soon!',
-    });
+  const handleCancel = () => navigate('/');
+
+  const handleVoiceNote = async () => {
+    if (!voiceEnabled) {
+      toast({
+        title: 'Voice notes are disabled',
+        description: 'Enable voice notes in Settings to record.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      const newEntry = await createEntry({
+        mood_score: moodScore1to10,
+        emoji: moods[selectedMood]?.emoji ?? '🎙️',
+        text_note: null,
+        tags: ['voice'],
+      });
+      navigate(`/journal/${newEntry.id}/voice`);
+    } catch (err: any) {
+      toast({
+        title: 'Error starting voice note',
+        description: err.message ?? String(err),
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
@@ -122,25 +167,36 @@ const NewEntry = () => {
                       ? 'bg-journal-accent/20 ring-2 ring-journal-accent scale-110'
                       : 'hover:bg-muted/50'
                   }`}
+                  title={mood.label}
                 >
                   {mood.emoji}
                 </button>
               ))}
             </div>
 
-            {/* Mood Slider */}
+            {/* Mood Slider (1..10) */}
             <div className="mb-2">
               <Slider
                 value={moodValue}
                 onValueChange={setMoodValue}
+                min={1}
                 max={10}
-                step={0.5}
+                step={1}
                 className="w-full"
               />
             </div>
             <p className="text-center text-muted-foreground text-sm">
-              Current mood: {moodValue[0]}/10
+              Current mood: {moodScore1to10}/10
             </p>
+          </div>
+
+          {/* Privacy Banner */}
+          <div className="px-4 mb-4">
+            <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-3 text-sm">
+              {storeAudio
+                ? 'Voice notes will be stored securely in your account.'
+                : 'Voice notes will be deleted after transcription for your privacy.'}
+            </div>
           </div>
 
           {/* Action Buttons */}
@@ -194,7 +250,7 @@ const NewEntry = () => {
             >
               Add to Journal
             </Button>
-            <Button variant="outline" onClick={handleCancel}>
+            <Button variant="outline" onClick={() => navigate('/')}>
               Cancel
             </Button>
           </div>
