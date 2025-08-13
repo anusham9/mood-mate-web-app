@@ -277,14 +277,14 @@ const Profile = () => {
   const profileStats = useMemo(
     () => [
       { label: 'Journal Entries', value: String(journalEntries) },
-      {
-        label: 'Current Streak',
-        value:
-          streakDays > 0
-            ? `${streakDays} day${streakDays > 1 ? 's' : ''}`
-            : '—',
-      },
-      { label: 'Average Mood', value: avgMood ? `${avgMood}/5` : '—' },
+      // {
+      //   label: 'Current Streak',
+      //   value:
+      //     streakDays > 0
+      //       ? `${streakDays} day${streakDays > 1 ? 's' : ''}`
+      //       : '—',
+      // },
+      // { label: 'Average Mood', value: avgMood ? `${avgMood}/5` : '—' },
       { label: 'Timezone', value: 'America/Los_Angeles' }, // could fetch from settings if you surface it
     ],
     [journalEntries, streakDays, avgMood]
