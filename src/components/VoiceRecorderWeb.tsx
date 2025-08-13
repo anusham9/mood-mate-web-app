@@ -9,28 +9,44 @@ const supabase = createClient(
 
 type Props = {
   entryId: string; // link the recording to an existing entry
-  onDone?: (args: { voiceAssetId: string; transcription: string }) => void;
+  onDone?: (args: {
+    voiceAssetId: string | null;
+    transcription: string;
+  }) => void;
 };
 
 export const VoiceRecorderWeb: React.FC<Props> = ({ entryId, onDone }) => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const [isRec, setIsRec] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState('Record');
-  const [voiceEnabled, setVoiceEnabled] = useState(true); // read from settings
 
-  // Load user + settings.voice_enabled
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [storeAudio, setStoreAudio] = useState(false);
+
+  // Local STT URL (FastAPI + mlx-whisper). You can set this in .env:
+  // VITE_LOCAL_TRANSCRIBE_URL=http://127.0.0.1:8000/transcribe
+  const LOCAL_STT =
+    import.meta.env.VITE_LOCAL_TRANSCRIBE_URL ||
+    'http://127.0.0.1:8000/transcribe';
+
   useEffect(() => {
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
       const userId = auth.user?.id;
       if (!userId) return;
+
       const { data: st } = await supabase
         .from('settings')
-        .select('voice_enabled')
+        .select('voice_enabled, store_audio')
         .eq('user_id', userId)
         .maybeSingle();
-      if (st) setVoiceEnabled(!!st.voice_enabled);
+
+      if (st) {
+        setVoiceEnabled(st.voice_enabled ?? true);
+        setStoreAudio(!!st.store_audio);
+      }
     })();
   }, []);
 
@@ -39,9 +55,8 @@ export const VoiceRecorderWeb: React.FC<Props> = ({ entryId, onDone }) => {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('getUserMedia not supported in this browser.');
       }
-      // Ask for mic
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Prefer webm/opus
+
       const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
         : 'audio/webm';
@@ -58,18 +73,19 @@ export const VoiceRecorderWeb: React.FC<Props> = ({ entryId, onDone }) => {
       };
       mr.onstop = async () => {
         setIsRec(false);
-        setLabel('Uploading…');
+        setLabel('Processing…');
+        setBusy(true);
         try {
-          // Combine chunks into one Blob
           const blob = new Blob(chunksRef.current, {
             type: mr.mimeType || 'audio/webm',
           });
-          await uploadAndTranscribe(blob);
+          await uploadAndTranscribe(blob, stream);
           setLabel('Saved');
         } catch (e: any) {
           setLabel(`Error: ${e?.message ?? e}`);
         } finally {
-          // stop tracks
+          setBusy(false);
+          // Always stop tracks
           stream.getTracks().forEach((t) => t.stop());
         }
       };
@@ -84,49 +100,66 @@ export const VoiceRecorderWeb: React.FC<Props> = ({ entryId, onDone }) => {
     mediaRecorderRef.current?.stop();
   };
 
-  const uploadAndTranscribe = async (blob: Blob) => {
+  const uploadAndTranscribe = async (blob: Blob, stream: MediaStream) => {
     // 1) Who’s the user?
     const { data: auth } = await supabase.auth.getUser();
     const userId = auth.user?.id;
     if (!userId) throw new Error('Not signed in');
 
-    // 2) Storage key under u_{uid}/...
-    const storageKey = `u_${userId}/entries/${entryId}.webm`;
-
-    // 3) Upload
-    const file = new File([blob], `entry-${entryId}.webm`, {
+    // 2) Send to local MLX server for transcription
+    const form = new FormData();
+    const webmFile = new File([blob], `entry-${entryId}.webm`, {
       type: 'audio/webm',
     });
-    const { error: upErr } = await supabase.storage
-      .from('voice')
-      .upload(storageKey, file, { contentType: file.type, upsert: true });
-    if (upErr) throw upErr;
+    form.append('file', webmFile);
 
-    // 4) Create/Upsert voice_asset (link audio -> entry)
-    const { data: va, error: vaErr } = await supabase
-      .from('voice_asset')
-      .upsert({
-        user_id: userId,
-        entry_id: entryId,
-        storage_key: storageKey,
-        is_deleted: false,
-      })
-      .select('id')
-      .single();
-    if (vaErr) throw vaErr;
+    const resp = await fetch(LOCAL_STT, { method: 'POST', body: form });
+    if (!resp.ok) {
+      const msg = await resp.text();
+      throw new Error(`Local transcription failed: ${msg}`);
+    }
+    const { text = '' } = await resp.json();
 
-    // 5) Transcribe (Edge Function handles store/delete)
-    const { data: trData, error: trErr } = await supabase.functions.invoke(
-      'transcribe-web',
-      { body: { voice_asset_id: va.id } }
-    );
-    if (trErr) throw trErr;
+    // 3) Append transcript to the same entry (server-side RPC: safe + atomic)
+    await supabase.rpc('append_transcript', {
+      p_entry_id: entryId,
+      p_text: text ?? '',
+    });
 
-    // OPTIONAL: append transcript to entry server-side via RPC (safer)
-    // await supabase.rpc('append_transcript', { p_entry_id: entryId, p_text: trData?.text ?? '' });
+    // 4) (Optional) If the user opted to keep audio, upload + link voice_asset
+    let voiceAssetId: string | null = null;
+    if (storeAudio) {
+      const storageKey = `u_${userId}/entries/${entryId}.webm`;
 
-    // 6) Notify parent
-    onDone?.({ voiceAssetId: va.id, transcription: trData?.text ?? '' });
+      const { error: upErr } = await supabase.storage
+        .from('voice')
+        .upload(storageKey, webmFile, {
+          contentType: webmFile.type,
+          upsert: true,
+        });
+      if (upErr) throw upErr;
+
+      // Upsert on entry_id to avoid duplicates from retries
+      const { data: va, error: vaErr } = await supabase
+        .from('voice_asset')
+        .upsert(
+          {
+            user_id: userId,
+            entry_id: entryId,
+            storage_key: storageKey,
+            is_deleted: false,
+          },
+          { onConflict: 'entry_id' }
+        )
+        .select('id')
+        .single();
+
+      if (vaErr) throw vaErr;
+      voiceAssetId = va?.id ?? null;
+    }
+
+    // 5) Notify parent (if needed in your UI)
+    onDone?.({ voiceAssetId, transcription: text ?? '' });
   };
 
   if (!voiceEnabled) {
@@ -140,11 +173,17 @@ export const VoiceRecorderWeb: React.FC<Props> = ({ entryId, onDone }) => {
   return (
     <button
       onClick={isRec ? stop : start}
+      disabled={busy}
       className={`px-4 py-2 rounded text-white ${
-        isRec ? 'bg-red-500' : 'bg-purple-600 hover:bg-purple-700'
+        busy
+          ? 'bg-gray-400 cursor-not-allowed'
+          : isRec
+          ? 'bg-red-500'
+          : 'bg-purple-600 hover:bg-purple-700'
       }`}
+      title={busy ? 'Processing…' : isRec ? 'Click to stop' : 'Click to record'}
     >
-      {label}
+      {busy ? 'Processing…' : label}
     </button>
   );
 };

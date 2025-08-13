@@ -4,12 +4,33 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase'; // adjust path to your client
+import { BottomNavigation } from '@/components/BottomNavigation';
+import { toast } from '@/hooks/use-toast';
 
 const Trends = () => {
   const navigate = useNavigate();
   const [totalEntries, setTotalEntries] = useState<number>(0);
   const [avgMood, setAvgMood] = useState<number>(0);
   const [voiceNotes, setVoiceNotes] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState('trends');
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    if (tab === 'journal') {
+      navigate('/journal');
+    } else if (tab === 'trends') {
+      navigate('/trends');
+    } else if (tab === 'profile') {
+      navigate('/profile');
+    } else if (tab === 'home') {
+      navigate('/');
+    } else {
+      toast({
+        title: `${tab.charAt(0).toUpperCase() + tab.slice(1)} section`,
+        description: 'This feature is coming soon!',
+      });
+    }
+  };
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -144,12 +165,16 @@ const Trends = () => {
               </div>
             </div>
 
-            <Button className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white">
+            <Button
+              onClick={() => navigate('/journal')}
+              className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white"
+            >
               View Text Entries
             </Button>
           </CardContent>
         </Card>
       </div>
+      <BottomNavigation activeTab={activeTab} onTabChange={handleTabChange} />
     </div>
   );
 };

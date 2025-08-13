@@ -20,6 +20,7 @@ const NewEntry = () => {
   const [entryMode, setEntryMode] = useState<'select' | 'text'>('select');
   const [storeAudio, setStoreAudio] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -36,11 +37,13 @@ const NewEntry = () => {
       const { data: auth } = await supabase.auth.getUser();
       const userId = auth.user?.id;
       if (!userId) return;
+
       const { data: st } = await supabase
         .from('settings')
         .select('store_audio, voice_enabled')
         .eq('user_id', userId)
         .maybeSingle();
+
       if (st) {
         setStoreAudio(!!st.store_audio);
         setVoiceEnabled(st.voice_enabled ?? true);
@@ -50,7 +53,6 @@ const NewEntry = () => {
 
   const handleMoodSelect = (index: number) => {
     setSelectedMood(index);
-    // keep slider 1..10; snap by doing setMoodValue([ (index+1)*2 ]), etc.
   };
 
   const moodScore1to10 = Math.min(10, Math.max(1, Math.round(moodValue[0])));
@@ -66,18 +68,20 @@ const NewEntry = () => {
     }
 
     try {
-      const { data, error } = await createEntry({
-        mood_score: moodScore1to10, // <-- save 1..10
+      const moodScore1to5 = Math.round((moodValue[0] / 10) * 4) + 1;
+
+      await createEntry({
+        mood_score: moodScore1to5,
         emoji: moods[selectedMood]?.emoji ?? null,
         text_note: entryText || null,
         tags: [],
       });
-      if (error) throw error;
 
       toast({
         title: 'Entry added!',
         description: 'Your journal entry has been saved.',
       });
+
       navigate('/');
     } catch (err: any) {
       toast({
@@ -101,13 +105,13 @@ const NewEntry = () => {
     }
 
     try {
-      const newEntry = await createEntry({
+      await createEntry({
         mood_score: moodScore1to10,
         emoji: moods[selectedMood]?.emoji ?? '🎙️',
         text_note: null,
         tags: ['voice'],
       });
-      navigate(`/journal/${newEntry.id}/voice`);
+      navigate(`/voice/quick`);
     } catch (err: any) {
       toast({
         title: 'Error starting voice note',
@@ -233,7 +237,6 @@ const NewEntry = () => {
             <p className="text-muted-foreground text-center mb-4">
               What's on your mind?
             </p>
-
             <Textarea
               placeholder="Placeholder"
               value={entryText}
@@ -250,7 +253,7 @@ const NewEntry = () => {
             >
               Add to Journal
             </Button>
-            <Button variant="outline" onClick={() => navigate('/')}>
+            <Button variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
           </div>
