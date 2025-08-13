@@ -167,6 +167,8 @@ export default function VoiceNoteQuickCapture() {
     navigate('/journal');
   };
 
+  console.log('voiceEnabled', voiceEnabled);
+
   if (!voiceEnabled) {
     return (
       <div className="p-4">

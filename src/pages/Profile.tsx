@@ -13,6 +13,7 @@ import {
   Mic,
   MicOff,
   ArrowLeft,
+  HardDrive, // ✅ NEW
 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { format } from 'date-fns';
@@ -47,6 +48,7 @@ const Profile = () => {
 
   // Settings (from public.settings)
   const [voiceNotesEnabled, setVoiceNotesEnabled] = useState<boolean>(true);
+  const [storeAudioEnabled, setStoreAudioEnabled] = useState<boolean>(false); // ✅ NEW
   const [notificationsEnabled, setNotificationsEnabled] =
     useState<boolean>(true);
   // Dark mode is local-only in this example
@@ -58,7 +60,9 @@ const Profile = () => {
   const [streakDays, setStreakDays] = useState<number>(0);
 
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<'voice' | 'notif' | null>(null);
+  const [saving, setSaving] = useState<'voice' | 'notif' | 'store' | null>(
+    null
+  ); // ✅ EXTENDED
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -158,7 +162,7 @@ const Profile = () => {
           .upsert({
             user_id: userId,
             voice_enabled: true,
-            store_audio: false,
+            store_audio: false, // ✅ default off
             timezone: 'America/Los_Angeles',
             push_reminders: true,
           })
@@ -171,10 +175,12 @@ const Profile = () => {
         }
         if (upsertData) {
           setVoiceNotesEnabled(!!upsertData.voice_enabled);
+          setStoreAudioEnabled(!!upsertData.store_audio); // ✅ NEW
           setNotificationsEnabled(!!upsertData.push_reminders);
         }
       } else {
         setVoiceNotesEnabled(!!settingsData.voice_enabled);
+        setStoreAudioEnabled(!!settingsData.store_audio); // ✅ NEW
         setNotificationsEnabled(!!settingsData.push_reminders);
       }
 
@@ -215,7 +221,7 @@ const Profile = () => {
   // Toggle handlers (optimistic UI)
   const updateSettings = async (
     patch: Partial<SettingsRow>,
-    which: 'voice' | 'notif'
+    which: 'voice' | 'notif' | 'store' // ✅ EXTENDED
   ) => {
     setSaving(which);
     setErrorMsg(null);
@@ -237,6 +243,7 @@ const Profile = () => {
       // revert optimistic toggle
       if (which === 'voice') setVoiceNotesEnabled((v) => !v);
       if (which === 'notif') setNotificationsEnabled((v) => !v);
+      if (which === 'store') setStoreAudioEnabled((v) => !v); // ✅ revert
     }
 
     setSaving(null);
@@ -245,7 +252,19 @@ const Profile = () => {
   const onToggleVoice = (checked: boolean) => {
     // optimistic
     setVoiceNotesEnabled(checked);
+    // If voice is turned off, also turn off store_audio locally (no point keeping it on)
+    if (!checked && storeAudioEnabled) {
+      setStoreAudioEnabled(false);
+      updateSettings({ voice_enabled: checked, store_audio: false }, 'voice');
+      return;
+    }
     updateSettings({ voice_enabled: checked }, 'voice');
+  };
+
+  const onToggleStoreAudio = (checked: boolean) => {
+    // optimistic
+    setStoreAudioEnabled(checked);
+    updateSettings({ store_audio: checked }, 'store');
   };
 
   const onToggleNotifications = (checked: boolean) => {
@@ -383,6 +402,35 @@ const Profile = () => {
                   checked={voiceNotesEnabled}
                   onCheckedChange={onToggleVoice}
                   disabled={saving === 'voice'}
+                />
+              </div>
+            </div>
+
+            {/* Save Audio Toggle -> settings.store_audio (dependent on voice) */}
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-3">
+                <HardDrive
+                  className={`h-5 w-5 ${
+                    voiceNotesEnabled ? 'text-purple-600' : 'text-gray-400'
+                  }`}
+                />
+                <div>
+                  <div className="font-medium text-gray-800">Save Audio</div>
+                  <div className="text-sm text-gray-600">
+                    {storeAudioEnabled
+                      ? 'Store voice recordings (opt-in)'
+                      : 'Do not store audio'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {saving === 'store' && (
+                  <span className="text-xs text-gray-500">Saving…</span>
+                )}
+                <Switch
+                  checked={storeAudioEnabled}
+                  onCheckedChange={onToggleStoreAudio}
+                  disabled={saving === 'store' || !voiceNotesEnabled}
                 />
               </div>
             </div>

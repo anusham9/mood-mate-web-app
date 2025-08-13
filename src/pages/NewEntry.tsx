@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { Mic, Edit3, ArrowLeft } from 'lucide-react';
 import { createEntry } from '@/features/journal/api';
 import { createClient } from '@supabase/supabase-js';
+import Picker from '@emoji-mart/react';
+import data from '@emoji-mart/data';
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL!,
@@ -24,13 +26,15 @@ const NewEntry = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const moods = [
+  // ✅ make moods stateful (so we can append custom emojis)
+  const [moods, setMoods] = useState([
     { emoji: '😢', label: 'Sad' },
     { emoji: '😰', label: 'Worried' },
     { emoji: '😐', label: 'Neutral' },
     { emoji: '😊', label: 'Happy' },
     { emoji: '😄', label: 'Very Happy' },
-  ];
+  ]);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -51,11 +55,34 @@ const NewEntry = () => {
     })();
   }, []);
 
+  // Add a custom emoji once, then select it
+  const handleEmojiPicked = (e: any) => {
+    const char = e?.native || '';
+    if (!char) return;
+
+    setMoods((prev) => {
+      const existingIdx = prev.findIndex((m) => m.emoji === char);
+      if (existingIdx !== -1) {
+        setSelectedMood(existingIdx);
+        return prev;
+      }
+      const next = [...prev, { emoji: char, label: 'Custom' }];
+      setSelectedMood(next.length - 1);
+      return next;
+    });
+    setShowEmojiPicker(false);
+  };
+
   const handleMoodSelect = (index: number) => {
     setSelectedMood(index);
   };
 
   const moodScore1to10 = Math.min(10, Math.max(1, Math.round(moodValue[0])));
+  // ✅ DB expects 1..5; compute once and reuse
+  const moodScore1to5 = Math.min(
+    5,
+    Math.max(1, Math.round((moodValue[0] / 10) * 4) + 1)
+  );
 
   const handleAddToJournal = async () => {
     if (entryMode === 'text' && !entryText.trim()) {
@@ -68,8 +95,6 @@ const NewEntry = () => {
     }
 
     try {
-      const moodScore1to5 = Math.round((moodValue[0] / 10) * 4) + 1;
-
       await createEntry({
         mood_score: moodScore1to5,
         emoji: moods[selectedMood]?.emoji ?? null,
@@ -81,7 +106,6 @@ const NewEntry = () => {
         title: 'Entry added!',
         description: 'Your journal entry has been saved.',
       });
-
       navigate('/');
     } catch (err: any) {
       toast({
@@ -105,8 +129,9 @@ const NewEntry = () => {
     }
 
     try {
+      // ✅ also save 1..5 for voice entries (schema check)
       await createEntry({
-        mood_score: moodScore1to10,
+        mood_score: moodScore1to5,
         emoji: moods[selectedMood]?.emoji ?? '🎙️',
         text_note: null,
         tags: ['voice'],
@@ -164,7 +189,7 @@ const NewEntry = () => {
             <div className="flex justify-center gap-4 mb-4">
               {moods.map((mood, index) => (
                 <button
-                  key={index}
+                  key={`${mood.emoji}-${index}`}
                   onClick={() => handleMoodSelect(index)}
                   className={`w-12 h-12 rounded-full text-2xl transition-all duration-200 ${
                     selectedMood === index
@@ -176,6 +201,16 @@ const NewEntry = () => {
                   {mood.emoji}
                 </button>
               ))}
+
+              {/* More emojis -> opens searchable picker */}
+              <button
+                onClick={() => setShowEmojiPicker(true)}
+                className="w-12 h-12 rounded-full text-xl font-bold transition-all duration-200 hover:bg-muted/50"
+                title="More emojis"
+                aria-label="More emojis"
+              >
+                +
+              </button>
             </div>
 
             {/* Mood Slider (1..10) */}
@@ -194,14 +229,15 @@ const NewEntry = () => {
             </p>
           </div>
 
-          {/* Privacy Banner */}
-          <div className="px-4 mb-4">
-            <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-3 text-sm">
-              {storeAudio
-                ? 'Voice notes will be stored securely in your account.'
-                : 'Voice notes will be deleted after transcription for your privacy.'}
+          {voiceEnabled && (
+            <div className="px-4 mb-4">
+              <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-3 text-sm">
+                {storeAudio
+                  ? 'Voice notes will be stored securely in your account.'
+                  : 'Voice notes will be deleted after transcription for your privacy.'}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Action Buttons */}
           <div className="px-4 mb-8">
@@ -210,6 +246,7 @@ const NewEntry = () => {
                 variant="outline"
                 className="h-20 flex-col gap-2 border-2"
                 onClick={handleVoiceNote}
+                disabled={!voiceEnabled}
               >
                 <Mic className="h-6 w-6" />
                 <span>Voice Note</span>
@@ -256,6 +293,27 @@ const NewEntry = () => {
             <Button variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ✅ Emoji picker overlay */}
+      {showEmojiPicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={() => setShowEmojiPicker(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-2 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Picker
+              data={data}
+              onEmojiSelect={handleEmojiPicked}
+              theme="light"
+              previewPosition="none"
+              navPosition="bottom"
+            />
           </div>
         </div>
       )}

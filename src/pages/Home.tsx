@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { WelcomeHeader } from '@/components/WelcomeHeader';
 import { StreakCard } from '@/components/StreakCard';
@@ -7,11 +7,35 @@ import { ContentCard } from '@/components/ContentCard';
 import { BottomNavigation } from '@/components/BottomNavigation';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!
+);
 
 const Home = () => {
   const [activeTab, setActiveTab] = useState('home');
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  useEffect(() => {
+    (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+      if (!userId) return;
+
+      const { data: st } = await supabase
+        .from('settings')
+        .select('store_audio, voice_enabled')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (st) {
+        setVoiceEnabled(st.voice_enabled ?? true);
+      }
+    })();
+  }, []);
 
   const handleContinueToJournal = () => {
     navigate('/journal');
@@ -58,6 +82,7 @@ const Home = () => {
           onTrendsClick={() => handleActionClick('trends')}
           onJournalClick={() => handleActionClick('journal')}
           onVoiceNoteClick={() => handleActionClick('voice note')}
+          voiceNoteDisabled={!voiceEnabled}
         />
 
         <ContentCard />
